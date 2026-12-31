@@ -1,0 +1,36 @@
+{
+  "name": "assistant-settings-live",
+  "description": "直接读取 Mira 的助手、头像和模型菜单，批量保存 Agent、模型和思考强度，按助手回读核实。不会启动智能体会话。",
+  "version": "1.0.1",
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "displayName": "Assistant Settings Live",
+      "displayNameZh": "模型修改·直连版",
+      "descriptionZh": "直接从本机 Mira 读取助手与模型，按分组选择，批量保存并核对结果。",
+      "category": "agents",
+      "engines": ">=0.0.937",
+      "permissions": [],
+      "requires": {"host": "local", "os": ["linux","darwin","win32"]},
+      "services": [{
+        "id": "assistant",
+        "mcp": "assistant-settings-service",
+        "idleSec": 600,
+        "tools": [
+          {"name": "read_settings","title":"Read assistant settings","titleZh":"读取助手与模型目录","writes":false,"timeoutSec":60},
+          {"name": "read_avatar","title":"Read an assistant's avatar","titleZh":"读取助手头像","writes":false},
+          {"name": "apply_settings","title":"Update selected assistants","titleZh":"保存所选助手的 Agent、模型和思考强度","writes":true,"timeoutSec":180}
+        ]
+      }],
+      "contributes": {
+        "apps": [{
+          "id": "main",
+          "title": "Assistant Settings Live",
+          "titleZh": "模型修改·直连版",
+          "ui": "pro.mira/ui/index.html",
+          "surfaces": ["desktop","web","phone"]
+        }]
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>模型修改·直连版</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <section class="directory" aria-labelledby="title">
+    <header class="line top">
+      <h1 id="title">空间助手 <span id="total"></span></h1>
+      <div class="line actions">
+        <span id="stamp" role="status">读取中…</span>
+        <button id="refresh" class="square" aria-label="刷新助手和模型" title="刷新助手和模型"><i data-icon="refresh"></i></button>
+      </div>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <p class="hint" id="photoIssue" hidden></p>
+    <div class="filters">
+      <label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="搜索助手、模型或分组" aria-label="搜索助手、模型或分组" autocomplete="off"></label>
+      <div id="agents" role="group" aria-label="筛选 Agent"></div>
+    </div>
+    <div class="book">
+      <div class="grid heading">
+        <label class="line"><input id="all" type="checkbox" disabled><span id="allLabel">全选</span></label>
+        <span>Agent</span><span>模型与来源</span><span>思考强度</span>
+        <button id="only" class="plain" aria-pressed="false" hidden>仅看已选</button>
+      </div>
+      <div id="list" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    </div>
+  </section>
+  <aside id="edit" aria-label="批量设置">
+    <header class="line">
+      <h2><i data-icon="tune"></i>批量设置</h2>
+      <span id="count" aria-live="polite">已选 0 个</span>
+      <button class="plain" id="clear" disabled>重置</button>
+    </header>
+    <div class="fields">
+      <div class="field">
+        <span id="agentLabel">Agent</span>
+        <button class="select" id="pickAgent" aria-haspopup="dialog" aria-labelledby="agentLabel targetAgent" disabled><span id="targetAgent">保持原值</span><i data-icon="down"></i></button>
+      </div>
+      <div class="field">
+        <span id="modelLabel">模型</span>
+        <button class="select" id="pickModel" aria-haspopup="dialog" aria-labelledby="modelLabel targetModel" disabled><span id="targetModel">保持原值</span><i data-icon="down"></i></button>
+      </div>
+      <div class="field">
+        <span id="levelLabel">思考强度</span>
+        <button class="select" id="pickLevel" aria-haspopup="dialog" aria-labelledby="levelLabel targetLevel" disabled><span id="targetLevel">保持原值</span><i data-icon="down"></i></button>
+      </div>
+    </div>
+    <div class="line summary" id="summary"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+    <div id="editorError" class="error" role="alert" hidden></div>
+    <button class="primary" id="apply" hidden disabled>应用修改</button>
+    <p class="fine">只改助手默认配置，保留额度来源和现有会话设置。</p>
+  </aside>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <header class="line">
+    <h2 id="dialogTitle"></h2>
+    <button id="close" class="square plain" aria-label="关闭"><i data-icon="close"></i></button>
+  </header>
+  <div id="findBox" hidden><label class="search"><i data-icon="search"></i><input id="find" type="search" autocomplete="off" placeholder="搜索模型、分组或来源" aria-label="搜索模型、分组或来源"></label></div>
+  <section id="content"></section>
+  <div id="problem" class="error" role="alert" hidden></div>
+  <footer id="buttons"></footer>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
