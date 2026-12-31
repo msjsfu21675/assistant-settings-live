@@ -1,14 +1,38 @@
 {
   "name": "assistant-settings-live",
-  "description": "直接读取 Mira 的助手、头像和模型菜单，批量保存 Agent、模型和思考强度，按助手回读核实。不会启动智能体会话。",
-  "version": "1.0.1",
+  "description": "Manage assistant defaults in batches. Read live model menus, preview changes to agents, models and reasoning effort, and verify each save without starting a conversation.",
+  "version": "1.0.2",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
-      "displayName": "Assistant Settings Live",
-      "displayNameZh": "模型修改·直连版",
-      "descriptionZh": "直接从本机 Mira 读取助手与模型，按分组选择，批量保存并核对结果。",
+      "displayName": "Assistant Model Manager",
+      "displayNameZh": "助手模型管理",
+      "descriptionZh": "自动读取助手和模型分组，批量调整 Agent、模型和思考强度。保存前预览差异，保存后逐项核对，无需发起会话。",
       "category": "agents",
+      "icon": "pro.mira/assets/icon.png",
+      "cover": "pro.mira/assets/cover.png",
+      "screenshots": [
+        {
+          "src": "pro.mira/assets/cover.png",
+          "captionZh": "助手模型管理 · 批量调整 Agent、模型和思考强度",
+          "caption": "Assistant Model Manager"
+        },
+        {
+          "src": "pro.mira/assets/batch.png",
+          "captionZh": "勾选多个助手，逐行预览即将修改的配置。",
+          "caption": "Select multiple assistants and preview each change before saving."
+        },
+        {
+          "src": "pro.mira/assets/selectors.png",
+          "captionZh": "按分组区分同名模型，只调整需要修改的选项。",
+          "caption": "Distinguish models by group and change only the settings you choose."
+        },
+        {
+          "src": "pro.mira/assets/results.png",
+          "captionZh": "保存后逐个核对助手配置，查看每项结果。",
+          "caption": "Review the verified result for each assistant after saving."
+        }
+      ],
       "engines": ">=0.0.937",
       "permissions": [],
       "requires": {"host": "local", "os": ["linux","darwin","win32"]},
@@ -25,8 +49,8 @@
       "contributes": {
         "apps": [{
           "id": "main",
-          "title": "Assistant Settings Live",
-          "titleZh": "模型修改·直连版",
+          "title": "Assistant Model Manager",
+          "titleZh": "助手模型管理",
           "ui": "pro.mira/ui/index.html",
           "surfaces": ["desktop","web","phone"]
         }]

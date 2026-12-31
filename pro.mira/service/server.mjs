@@ -30,7 +30,7 @@ for await(const line of channel){
   const {id,method,params}=req;
   if(method==='initialize'){
     managed=params?.clientInfo?.name==='mira-plugin-service';
-    response(id,{serverInfo:{name:'assistant-settings-service',version:'1.0.1'},
+    response(id,{serverInfo:{name:'assistant-settings-service',version:'1.0.2'},
       protocolVersion:params?.protocolVersion||'2024-11-05',capabilities:{tools:{}}});
     continue;
   }

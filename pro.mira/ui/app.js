@@ -617,7 +617,7 @@
   };
   filters();
   if(!space?.service?.call){
-    showNotice('请在 Mira 的插件页面中打开「模型修改」。');
+    showNotice('请在 Mira 的插件页面中打开「助手模型管理」。');
     $('list').replaceChildren(el('div','empty','尚未连接本机服务'));
     $('list').setAttribute('aria-busy',false);
     $('stamp').textContent='未连接';
