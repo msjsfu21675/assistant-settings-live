@@ -90,7 +90,8 @@
   const label=v=>levels[v]||v||'默认';
   const modelName=v=>v.modelName+(v.source?'（'+v.source+'）':'');
   function modelInfo(name,source){
-    const n=el('span','modelInfo',name);
+    const n=el('span','modelInfo');
+    n.append(el('span','pickLabel',name));
     if(source) n.append(el('small','',source));
     return n;
   }
@@ -121,10 +122,12 @@
     if(e?.code==='needs_consent') return '本机服务需要管理员授权。';
     return String(e?.message || e?.code || '读取失败，请重试。').replace(/profile:[\w-]+/gi,'自定义模型');
   };
-  const selected=new Set();
+  const selected=new Set(), rowDrafts=new Map();
+  const fieldNames={agent:'Agent',model:'模型',effort:'思考强度'};
   let data=[], models=[], ready=false, loading=false, busy=false, canEdit=false, token='';
   let draft={}, agentFilter='', only=false, anchor='', available=Object.keys(levels);
-  const changed=a=>selected.has(a.id)&&Object.keys(draft).some(key=>draft[key]!==a[key]);
+  const differs=(a,patch)=>Object.keys(patch).some(key=>patch[key]!==a[key]);
+  const changed=a=>selected.has(a.id)&&differs(a,draft);
   const chosen=()=>data.filter(a=>selected.has(a.id));
   const byId=id=>data.find(v=>v.id===id);
   const modelById=id=>models.find(v=>v.model===id);
@@ -185,8 +188,8 @@
       $('list').append(empty);
     }
     for(const a of rows){
-      const row=el('label','grid member'+(selected.has(a.id)?' chosen':''));
-      const who=el('span','who'),input=el('input');
+      const row=el('div','grid member'+(selected.has(a.id)?' chosen':''));
+      const who=el('label','who'),input=el('input');
       input.type='checkbox'; input.checked=selected.has(a.id); input.disabled=!ready||busy;
       input.setAttribute('aria-label','选择 '+a.name);
       input.onclick=ev=>{
@@ -200,11 +203,44 @@
       const title=el('strong','',a.name);
       title.title=a.name;
       who.append(input,avatar(a.id),title);
-      const agent=el('span','agent',agentName(a.agent));
-      if(a.agent) agent.prepend(agentIcon(a.agent));
-      const model=modelInfo(a.modelName,a.source);
-      model.title=modelName(a);
-      row.append(who,agent,model,meter(a.effort));
+      const entry=rowDrafts.get(a.id), patch=entry?.patch||{};
+      const agentKey=patch.agent||a.agent;
+      const agent=el('span','agent');
+      if(agentKey)agent.prepend(agentIcon(agentKey));
+      agent.append(el('span','pickLabel',agentName(agentKey)));
+      const target=modelById(patch.model);
+      const model=modelInfo(patch.model?(target?.name||'已下线'):a.modelName,patch.model?target?.source:a.source);
+      model.title=target?modelName({...target,modelName:target.name}):modelName(a);
+      row.append(who);
+      for(const [key,value] of Object.entries({agent,model,effort:meter(patch.effort||a.effort)})){
+        const cell=el('div','rowField row-'+key);
+        if(canEdit){
+          const pick=button('',()=>choose(key,pick,a.id),'rowPick'+(patch[key]?' set':''));
+          pick.setAttribute('aria-label',a.name+'：修改'+(key==='agent'?' ':'')+fieldNames[key]);
+          pick.setAttribute('aria-haspopup','dialog');
+          pick.setAttribute('aria-controls','dialog');
+          pick.setAttribute('aria-expanded','false');
+          pick.dataset.field=key;
+          pick.title=key==='agent'?agentName(agentKey):key==='model'?model.title:'';
+          pick.disabled=!ready||busy;
+          pick.append(value,icon('down',12));
+          cell.append(pick);
+        }else cell.append(value);
+        row.append(cell);
+      }
+      row.dataset.id=a.id;
+      if(entry&&canEdit){
+        const actions=el('div','rowActions line');
+        const hint=el('span','hint');
+        hint.setAttribute('role','status');
+        const cancel=button('取消',()=>{rowDrafts.delete(a.id);renderList()},'plain');
+        cancel.disabled=busy;
+        const save=button(busy&&savingRow===a.id?'正在保存…':'保存',()=>apply(a.id),'primary');
+        save.dataset.rowSave='';
+        hint.dataset.rowHint='';
+        actions.append(hint,cancel,save);
+        row.append(actions);
+      }
       if(changed(a)){
         const delta=el('span','delta');
         delta.append(el('span','to','改为'));
@@ -222,15 +258,13 @@
   }
 
   const access=credit=>credit==='account'?'account':['credit','space'].includes(credit)?'platform':'both';
-  function availableModels(){
-    const targets=chosen();
+  function availableModels(targets,draft){
     return models.filter(m=>targets.length?targets.every(a=>{
       const agent=draft.agent||a.agent;
       return !agent || !!m.efforts[agent] && (access(a.credit)==='both'||m.access[agent]==='both'||m.access[agent]===access(a.credit));
     }):!draft.agent||m.efforts[draft.agent]);
   }
-  function availableLevels(){
-    const targets=chosen();
+  function availableLevels(targets,draft){
     const lists=(targets.length?targets:[{}]).map(a=>{
       const model=modelById(draft.model||a.model), agent=draft.agent||a.agent;
       if(!model)return null;
@@ -238,11 +272,12 @@
     });
     return available.filter(e=>lists.every(l=>!l||l.includes(e)));
   }
-  function issueFor(people){
+  function issueFor(people,draft){
     if(draft.agent&&!agents[draft.agent])return '目录已更新，请重新选择 Agent。';
-    if(draft.model&&!availableModels().includes(modelById(draft.model)))return '所选模型不适用于全部助手，请重新选择模型。';
-    if(draft.effort&&!availableLevels().includes(draft.effort))return '所选思考强度不适用于全部助手，请重新选择。';
-    for(const a of people.filter(changed)){
+    const scope=people.length===1?'当前助手':'全部助手';
+    if(draft.model&&!availableModels(people,draft).includes(modelById(draft.model)))return '所选模型不适用于'+scope+'，请重新选择模型。';
+    if(draft.effort&&!availableLevels(people,draft).includes(draft.effort))return '所选思考强度不适用于'+scope+'，请重新选择。';
+    for(const a of people.filter(a=>differs(a,draft))){
       const agent=draft.agent||a.agent, id=draft.model||a.model, model=modelById(id);
       if(!id)return a.name+' 尚未指定模型，请同时选择模型。';
       const allowed=model?.efforts[agent];
@@ -253,8 +288,19 @@
     }
     return '';
   }
+  function rowIssue(a,entry){
+    return ['name','agent','model','effort','credit'].some(key=>a[key]!==entry.original[key])
+      ?'配置已更新，请取消后重新编辑。':issueFor([a],entry.patch);
+  }
   function edit(){
     const people=chosen(),count=people.length;
+    for(const row of $('list').querySelectorAll('[data-id]')){
+      const a=byId(row.dataset.id),entry=rowDrafts.get(row.dataset.id), save=row.querySelector('[data-row-save]');
+      if(!save||!a||!entry)continue;
+      const issue=rowIssue(a,entry);
+      save.disabled=!ready||!canEdit||!token||busy||loading||!!issue||!differs(a,entry.patch);
+      row.querySelector('[data-row-hint]').textContent=issue||entry.error||'';
+    }
     const hasPatch=Object.keys(draft).length>0;
     const model=modelById(draft.model);
     const wide=window.matchMedia('(min-width:890px)').matches;
@@ -272,7 +318,7 @@
       for(const a of people.slice(0,4)) $('summary').append(el('span','',a.name));
       if(count>4)$('summary').append('等 '+count+' 个助手');
     }
-    const issue=issueFor(people);
+    const issue=issueFor(people,draft);
     const changes=people.filter(changed).length;
     const hint=!ready?'':issue||(!count?(wide?'勾选助手，再设置要修改的项目。':''):!hasPatch?'只设置需要更改的项目，其余保持原值。':!changes?'所选配置与原值相同。':'');
     $('hint').textContent=hint;
@@ -282,7 +328,7 @@
     $('refresh').disabled=busy||loading;
   }
   const dialog=$('dialog'),content=$('content'),buttons=$('buttons');
-  let picker=null;
+  let picker=null, savingRow='';
   const triggerIds={agent:'pickAgent',model:'pickModel',effort:'pickLevel'};
   function dismiss(){
     if(busy||!dialog.open||dialog.classList.contains('closing'))return;
@@ -307,21 +353,34 @@
     content.scrollTop=0;
 
   }
-  function choose(key){
-    const model=key==='model';
-    const trigger=$(triggerIds[key]);
+  function choose(key,trigger=$(triggerIds[key]),id=''){
+    const model=key==='model',original=id?byId(id):null;
+    const patch=()=>id?(rowDrafts.get(id)?.patch||{}):draft;
+    const targets=()=>id?[byId(id)].filter(Boolean):chosen();
     dialog.dataset.picker=key;
     trigger.setAttribute('aria-expanded','true');
-    open(({agent:'选择 Agent',model:'选择模型',effort:'选择思考强度'})[key],model);
+    const title='选择'+(key==='agent'?' ':'')+fieldNames[key];
+    open(id?original.name+' · '+title:title,model);
     const collapsed=new Set();
     function entry(value,children,parent=content){
       const btn=button('',()=>{
-        if(value) draft[key]=value; else delete draft[key];
-        message($('editorError'),'');
+        if(id){
+          const a=byId(id);
+          if(!a||!ready||!canEdit){dismiss();return}
+          const current=rowDrafts.get(id)||{original,patch:{}};
+          if(value&&value!==current.original[key])current.patch[key]=value;
+          else delete current.patch[key];
+          current.error='';
+          if(Object.keys(current.patch).length)rowDrafts.set(id,current);
+          else rowDrafts.delete(id);
+        }else{
+          if(value) draft[key]=value; else delete draft[key];
+          message($('editorError'),'');
+        }
         renderList();
         dismiss();
       },'option');
-      const active=(draft[key]||'')===value;
+      const active=(patch()[key]||'')===value;
       btn.setAttribute('aria-pressed',active);
       btn.append(...children);
       if(active){const tick=icon('tick');tick.className='tick';btn.append(tick)}
@@ -331,10 +390,15 @@
       const scroll=content.scrollTop;
       content.replaceChildren();
       const q=$('find').value.trim().toLowerCase();
+      const people=targets(), values=patch();
+      if(id&&(!people.length||!canEdit)){
+        content.append(el('p','empty','当前助手已不可编辑。'));
+        return;
+      }
       if(!q)entry('',['保持原值']);
       if(model){
-        const allowed=availableModels().filter(m=>[m.name,m.source,m.group].join(' ').toLowerCase().includes(q));
-        const current=new Set(chosen().map(a=>a.model));
+        const allowed=availableModels(people,values).filter(m=>[m.name,m.source,m.group].join(' ').toLowerCase().includes(q));
+        const current=new Set(people.map(a=>a.model));
         const groups=new Map();
         const custom=m=>m.model.startsWith('profile:');
         for(const m of allowed.sort((a,b)=>Number(custom(b))-Number(custom(a)))){
@@ -366,19 +430,19 @@
           group.append(heading,panel);
           content.append(group);
         }
-        if(!allowed.length)content.append(el('p','empty',q?'没有匹配的模型':'没有共同可用的模型，请先统一 Agent 或分批修改。'));
+        if(!allowed.length)content.append(el('p','empty',q?'没有匹配的模型':id?'没有可用的模型，请检查该助手的 Agent 和额度来源。':'没有共同可用的模型，请先统一 Agent 或分批修改。'));
       }else if(key==='agent'){
         for(const k in agents)entry(k,[agentIcon(k),agents[k]]);
         if(!Object.keys(agents).length)content.append(el('p','empty','目录中还没有可用的 Agent。'));
       }else{
-        const choices=availableLevels();
+        const choices=availableLevels(people,values);
         for(const k of choices)entry(k,[meter(k),el('small','',k)]);
-        if(!choices.length)content.append(el('p','empty','没有共同可用的思考强度。'));
+        if(!choices.length)content.append(el('p','empty',id?'没有可用的思考强度。':'没有共同可用的思考强度。'));
       }
       content.scrollTop=keepPosition?scroll:0;
     };
     $('find').oninput=()=>{collapsed.clear();draw()};
-    picker={trigger,redraw:()=>draw(true)};
+    picker={trigger,id,key,redraw:()=>draw(true)};
     draw();
     reload('picker');
   }
@@ -491,7 +555,8 @@
       if(!Array.isArray(state.rows)||!Array.isArray(state.models)||!state.agentNames){
         throw new Error('缺少助手或模型数据，请重试。');
       }
-      const view=JSON.stringify([state.rows,state.models,state.agentNames,state.levels]);
+      const canWrite=!!(me.canWrite&&['owner','admin'].includes(me.role)&&state.canEdit);
+      const view=JSON.stringify([state.rows,state.models,state.agentNames,state.levels,canWrite]);
       const different=!ready||view!==lastView;
       lastView=view;
       data=state.rows;
@@ -499,7 +564,8 @@
       available=Array.isArray(state.levels)?state.levels:Object.keys(levels);
       agents=state.agentNames;
       token=state.token;
-      canEdit=!!(me.canWrite&&['owner','admin'].includes(me.role)&&state.canEdit);
+      canEdit=canWrite;
+      for(const id of rowDrafts.keys())if(!canEdit||!byId(id))rowDrafts.delete(id);
       const notes=[];
       if(!canEdit)notes.push('当前仅可查看和预览。只有空间所有者或管理员可保存修改。');
       if(Array.isArray(state.warnings))notes.push(...state.warnings.map(w=>why(typeof w==='string'?{message:w}:w)));
@@ -542,7 +608,7 @@
     }
   }
 
-  function showResults(people,rows){
+  function showResults(people,rows,single){
     let updated=0,skipped=0,failed=0;
     open('保存结果');
     const summary=el('p');
@@ -552,7 +618,7 @@
       const label=({updated:'已保存',unchanged:'已一致',failed:'未保存',skipped:'已跳过'})[item?.status]||'未确认';
       const success=item?.status==='updated'||item?.status==='unchanged';
       if(success){
-        selected.delete(a.id);
+        if(!single)selected.delete(a.id);
         if(item.status==='updated')updated++;
         else skipped++;
       }else failed++;
@@ -563,28 +629,41 @@
       content.append(row);
     }
     summary.textContent='已保存 '+updated+' 个'+(skipped?'，'+skipped+' 个已一致':'')+(failed?'，'+failed+' 个未保存或未确认':'')+'。';
-    if(!failed){draft={};selected.clear()}
-    else for(const id of selected)if(!people.some(a=>a.id===id))selected.delete(id);
-    only=false;
+    if(!single){
+      if(!failed){draft={};selected.clear()}
+      else for(const id of selected)if(!people.some(a=>a.id===id))selected.delete(id);
+      only=false;
+    }
     buttons.append(button('完成',dismiss,'primary'));
   }
 
-  async function apply(){
-    const people=chosen().filter(changed);
-    if(!ready||loading||busy||!canEdit||!token||!people.length||issueFor(chosen()))return;
+  async function apply(id=''){
+    const a=id?byId(id):null, entry=id?rowDrafts.get(id):null;
+    if(!ready||loading||busy||!canEdit||!token||id&&(!entry||!a))return;
+    const targets=id?[a]:chosen(), patch=id?entry.patch:draft;
+    const people=targets.filter(a=>differs(a,patch));
+    if(!people.length||(id?rowIssue(a,entry):issueFor(targets,patch)))return;
     busy=true;
-    const args={token,ids:people.map(a=>a.id),patch:{...draft}};
-    message($('editorError'),'');
+    savingRow=id;
+    const args={token,ids:people.map(a=>a.id),patch:{...patch}};
+    if(entry)entry.error='';else message($('editorError'),'');
     try{
       // 从点击直接调用，交给 Mira 提示并校验写入授权。
       const result=service('apply_settings',args);
       renderList();
       const response=await result;
-      showResults(people,Array.isArray(response.results)?response.results:[]);
+      const rows=Array.isArray(response.results)?response.results:[];
+      if(entry){
+        const item=rows.find(r=>r.id===id);
+        if(item?.status==='updated'||item?.status==='unchanged')rowDrafts.delete(id);
+        else entry.error=why({message:item?.reason||'没有收到完整结果，请检查助手设置。'});
+      }
+      if(!entry||!entry.error)showResults(people,rows,!!entry);
     }catch(e){
-      message($('editorError'),why(e));
+      if(entry)entry.error=why(e);else message($('editorError'),why(e));
     }finally{
       busy=false;
+      savingRow='';
       token='';
       renderList();
       await reload('afterSave');
@@ -596,7 +675,7 @@
   $('all').onchange=()=>toggle(visible().map(a=>a.id),$('all').checked);
   $('only').onclick=()=>{only=!only;agentFilter='';$('query').value='';filters();renderList()};
   $('clear').onclick=()=>{selected.clear();draft={};only=false;anchor='';message($('editorError'),'');renderList()};
-  $('apply').onclick=apply;
+  $('apply').onclick=()=>apply();
   for(const [key,id] of Object.entries(triggerIds)){
     $(id).onclick=()=>choose(key);
     $(id).setAttribute('aria-expanded','false');
@@ -611,6 +690,10 @@
   };
   dialog.onclose=()=>{
     picker?.trigger.setAttribute('aria-expanded','false');
+    if(picker?.id){
+      const row=[...$('list').children].find(node=>node.dataset.id===picker.id);
+      row?.querySelector('[data-field="'+picker.key+'"]')?.focus({preventScroll:true});
+    }
     picker=null;
     dialog.classList.remove('closing');
     delete dialog.dataset.picker;

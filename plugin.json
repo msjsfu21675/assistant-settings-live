@@ -1,13 +1,13 @@
 {
   "name": "assistant-settings-live",
-  "description": "Manage assistant defaults in batches. Read live model menus, preview changes to agents, models and reasoning effort, and verify each save without starting a conversation.",
-  "version": "1.0.2",
+  "description": "Edit assistant defaults per row or in batches. Read live model menus, preview changes to agents, models and reasoning effort, and verify each save without starting a conversation.",
+  "version": "1.0.5",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
       "displayName": "Assistant Model Manager",
       "displayNameZh": "助手模型管理",
-      "descriptionZh": "自动读取助手和模型分组，批量调整 Agent、模型和思考强度。保存前预览差异，保存后逐项核对，无需发起会话。",
+      "descriptionZh": "自动读取助手和模型分组，支持行内或批量调整 Agent、模型和思考强度。保存后逐项核对，无需发起会话。",
       "category": "agents",
       "icon": "pro.mira/assets/icon.png",
       "cover": "pro.mira/assets/cover.png",

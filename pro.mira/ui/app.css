@@ -73,10 +73,10 @@ input[type=checkbox]:is(:checked,:indeterminate) {background:var(--blue);border-
 input[type=checkbox]:checked:after {content:"";transform:translateY(-1px) rotate(45deg);width:4px;height:8px;border:solid var(--background);border-width:0 2px 2px 0}
 input[type=checkbox]:indeterminate:after {content:"";width:8px;height:2px;background:var(--background)}
 input[type=checkbox]:disabled {opacity:.5}
-.member {border-top:1px solid var(--line);cursor:pointer;user-select:none;min-height:72px;transition:background .12s}
+.member {border-top:1px solid var(--line);user-select:none;min-height:72px;transition:background .12s}
 .member:hover {background:var(--soft)}
 .member.chosen {background:var(--wash)}
-.who {min-width:0;grid-column:1;grid-row:1}
+.who {min-width:0;grid-column:1;grid-row:1;cursor:pointer}
 .who strong {font-weight:570;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .avatar {background:color-mix(in srgb,currentColor 11%,var(--background));border-radius:10px;width:34px;height:34px;display:inline-grid;place-items:center;flex:none}
 .avatar svg {width:29px;height:29px}
@@ -182,9 +182,11 @@ dialog footer button.primary {flex:1.25}
   .who input {grid-column:1}
   .who .avatar {grid-column:2}
   .who strong {grid-column:3;grid-row:1}
-  .member .modelInfo {grid-column:3;grid-row:2;padding-left:0;gap:1px 6px}
-  .member .agent,.member .effort {grid-column:4}
-  .member .effort {grid-row:2}
+  .member .modelInfo {padding-left:0;gap:1px 6px}
+  .row-model {grid-column:3;grid-row:2}
+  .row-agent,.row-effort {grid-column:4;justify-self:end}
+  .row-agent {grid-row:1}
+  .row-effort {grid-row:2}
 }
 @media(max-width:370px) {
   .actions {gap:1px}
@@ -258,4 +260,27 @@ dialog footer button.primary {flex:1.25}
 @media(min-width:560px) {
   .member .agent {overflow-wrap:anywhere}
 }
+.rowField {min-width:0}
+button.rowPick {max-width:100%;min-height:34px;padding:4px 7px;justify-content:flex-start;align-items:center;white-space:normal;text-align:left;background:var(--background);border:1px solid color-mix(in srgb,var(--field) 72%,transparent);transition:background .16s,border-color .16s,box-shadow .16s,color .16s}
+button.rowPick>i:last-child {color:var(--dim);transition:transform .16s,color .16s}
+button.rowPick:not(:disabled):hover {background:var(--wash);border-color:color-mix(in srgb,var(--blue) 55%,var(--field));color:var(--blue);box-shadow:0 1px 4px color-mix(in srgb,var(--ink) 7%,transparent)}
+button.rowPick:not(:disabled):hover>i {color:var(--blue)}
+button.rowPick[aria-expanded=true] {background:var(--wash);border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 3px var(--wash)}
+button.rowPick[aria-expanded=true]>i:last-child {color:var(--blue);transform:rotate(180deg)}
+button.rowPick.set {background:var(--wash);border-color:var(--blue);color:var(--blue)}
+.rowPick .modelInfo {padding-left:0}
+.rowPick .modelInfo small {color:var(--dim)}
+.row-agent .rowPick {min-height:30px;padding:3px 5px;gap:4px;min-width:0}
+.row-agent .rowPick>i:last-child svg {width:10px;height:10px}
+.row-agent .agent {font-size:11px;gap:3px;font-weight:520;white-space:nowrap;min-width:0;max-width:100%;flex:1 1 auto;overflow:hidden}
+.row-agent .agent svg {width:13px;height:13px}
+.row-agent .pickLabel {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-model .rowPick {min-height:30px;padding:3px 5px;gap:4px}
+.row-model .rowPick .modelInfo {flex:1 1 auto;min-width:0;overflow:hidden;font-size:11px;line-height:1.35}
+.row-model .rowPick .pickLabel,.row-model .rowPick .modelInfo small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-model .rowPick .modelInfo small {font-size:10px}
+.row-effort .rowPick {min-height:30px;padding:3px 5px;gap:4px}
+.rowActions {grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.rowActions .hint {flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.rowActions .primary {min-height:34px;font-size:13px}
 
